@@ -66,8 +66,8 @@ body.t0 .narr, body.tf .narr { opacity: 0; pointer-events: none; }
 .caret { display: inline-block; width: .46em; height: .95em; margin-left: .08em; vertical-align: -.1em; background: var(--hot); box-shadow: 0 0 14px rgba(255, 231, 176, .55); }
 .caret.end { animation: blink .5s steps(1) 3, caretOut .35s 1.5s forwards; }
 @keyframes caretOut { to { opacity: 0; width: 0; margin: 0; } }
-.num { opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .7s cubic-bezier(.16, 1, .3, 1); }
-.num.on { opacity: 1; transform: none; }
+.nums .num { opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .7s cubic-bezier(.16, 1, .3, 1); }
+.nums .num.on { opacity: 1; transform: none; }
 .narr p { min-height: 3.5em; }
 .nums { margin-top: 30px; display: flex; gap: 64px; }
 .num b { display: block; font-family: var(--num); font-weight: 600; font-size: 100px; line-height: .95; letter-spacing: -.035em; color: var(--gold); font-variant-numeric: tabular-nums; }
@@ -137,9 +137,14 @@ body:not(.tf) .fin, body:not(.tf) .fin2 { opacity: 0; pointer-events: none; tran
 .fy b { display: block; margin-top: 2px; font-family: var(--num); font-weight: 600; font-size: 30px; letter-spacing: -.02em; }
 .fy div.k b { color: var(--gold); }
 
+/* 结果页：推导留痕留在右侧引擎面板里 */
+body.tf #viz { display: none; }
+body.tf .math { margin-top: 12px; }
+body.tf .evi section { margin-top: 12px; padding-top: 9px; }
+body.tf .evi p { font-size: 14px; line-height: 1.62; }
 
 .evi { display: none; }
-body.tf .srcs, body.tf .meter, body.tf .log, body.tf .eng h4.s, body.tf .plan, body.tf .math { display: none; }
+body.tf .srcs, body.tf .meter, body.tf .log, body.tf .eng h4.s, body.tf .plan { display: none; }
 .dag { display: block; width: 100%; height: 96px; margin-top: 14px; }
 .plan { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: var(--dim); }
 .plan i { font-style: normal; padding: 2px 7px; border: 1px dashed rgba(110, 97, 82, .75); border-radius: 3px; }
@@ -156,7 +161,7 @@ body.tf .srcs, body.tf .meter, body.tf .log, body.tf .eng h4.s, body.tf .plan, b
 .fx .fr > span:last-child { padding: 2px 4px 0; }
 .fx .tk { display: inline-block; transition: color .4s; }
 .fx .tk.num { color: var(--hot); animation: flip .7s cubic-bezier(.16, 1, .3, 1); }
-@keyframes flip { from { opacity: 0; transform: translateY(-8px); filter: blur(6px); } }
+@keyframes flip { from { transform: translateY(-8px) scale(.94); } }
 .fx .res { font-weight: 600; color: var(--gold); opacity: 0; transform: scale(.9); transition: opacity .6s, transform .6s, text-shadow 1s; }
 .fx .res.on { opacity: 1; transform: none; text-shadow: 0 0 16px rgba(242, 182, 64, .6); }
 #viz { display: block; width: 100%; height: 150px; margin-top: 6px; }
@@ -868,15 +873,21 @@ const MATH = {
   sim: { term: 'Nerlove 局部调整模型 · 敏感性矩阵', sub: `${SWEEP.length.toLocaleString()} scenarios`, lines: [
     { h: `${iv('S')}*<sub>${FY[0]}</sub> = ${tk(`${iv('S')}<sub>0</sub>`, S0.toFixed(1))}·(${fr(tk(`${iv('P')}<sub>${FY[0]}</sub>`, P27.toFixed(1)), tk(`${iv('P')}<sub>0</sub>`, P0.toFixed(1)))})<sup>${tk('1+ε', sgn(1 + EPS, 3))}</sup>`, r: `${Ss27.toFixed(1)} 亿` },
     { h: `${iv('S')}<sub>${FY[0]}</sub> = ${tk(`${iv('S')}<sub>0</sub><sup>1−λ</sup>`, `${S0.toFixed(1)}<sup>${(1 - SCEN.base.lam).toFixed(1)}</sup>`)}·${tk(`${iv('S')}*<sup>λ</sup>`, `${Ss27.toFixed(1)}<sup>${SCEN.base.lam}</sup>`)}`, r: `${S27.toFixed(1)} 亿　${pct(RUN.base[0].gr)}` }] },
+  final: { term: '推导留痕：口径 → 弹性 → 推演', sub: 'Audit Trail', lines: [
+    { h: `${Pb}<sub>${YL}</sub> = ${fr(`Σ${iv('P')}<sub>t</sub>`, `${iv('n')} = ${d26.length}`)}`, r: `${P0.toFixed(1)} 元/克` },
+    { h: `${iv('Ŝ')}<sub>${YL}</sub> = ${iv('S')}<sub>1–${D.partialMonths}</sub> × ${fr(12, D.partialMonths)}`, r: `${yi(D.salesAnnual[NY - 1])} 亿元` },
+    { h: `ε = ${fr(`Cov(ln${iv('P')}, ln${iv('Q')})`, `Var(ln${iv('P')})`)}`, r: sgn(EPS, 2) },
+    { h: `${iv('S')}<sub>${FY[0]}</sub> = ${iv('S')}<sub>0</sub><sup>1−λ</sup>·${iv('S')}*<sup>λ</sup>`, r: `${S27.toFixed(1)} 亿　${pct(RUN.base[0].gr)}` }] },
 };
 let mathTok = 0;
 function setMath(key, instant) {
   const m = MATH[key], tok = ++mathTok; if (!m) return;
+  const step = key === 'final' ? 1500 : 2900;
   $('mSub').textContent = m.sub;
   if (instant) $('mTerm').textContent = m.term; else stream($('mTerm'), m.term, { speed: 0.55, tok: () => tok === mathTok });
   $('fx').innerHTML = m.lines.map(l => `<div class="ln">${l.h}<span>=</span><b class="res">${l.r}</b></div>`).join('');
   [...$('fx').children].forEach((ln, i) => {
-    const at = (ms, fn) => instant ? fn() : setTimeout(() => tok === mathTok && fn(), 500 + i * 2900 + ms);
+    const at = (ms, fn) => instant ? fn() : setTimeout(() => tok === mathTok && fn(), 500 + i * step + ms);
     at(0, () => ln.classList.add('on'));
     ln.querySelectorAll('.tk').forEach((el, j) => at(1150 + j * 170, () => { el.innerHTML = el.dataset.n; el.classList.add('num'); }));
     at(2050, () => ln.querySelector('.res').classList.add('on'));
